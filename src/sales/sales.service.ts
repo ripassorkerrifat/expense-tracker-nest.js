@@ -132,23 +132,26 @@ export class SalesService {
 
   async remove(id: string) {
     const sale = await this.saleModel.findByIdAndDelete(this.toObjectId(id));
-    if (!sale) {
-      throw new NotFoundException(`Sale ${id} not found`);
-    }
+    if (!sale) throw new NotFoundException(`Sale ${id} not found`);
+
     return { deleted: true };
   }
 
+  //// utility functions ////
+
+  /// convert string to ObjectId ///
   private toObjectId(id: string) {
-    if (!Types.ObjectId.isValid(id)) {
+    if (!Types.ObjectId.isValid(id))
       throw new BadRequestException('Invalid identifier');
-    }
     return new Types.ObjectId(id);
   }
 
+  /// compute total sale ///
   private computeTotalSale(quantity: number, sellPrice: number) {
     return Number((quantity * sellPrice).toFixed(2));
   }
 
+  /// compute profit ///
   private computeProfit(
     quantity: number,
     sellPrice: number,
@@ -157,13 +160,13 @@ export class SalesService {
     return Number(((sellPrice - averageBuyPrice) * quantity).toFixed(2));
   }
 
+  /// assert item exists ///
   private async assertItemExists(id: Types.ObjectId) {
     const exists = await this.itemModel.exists({ _id: id });
-    if (!exists) {
-      throw new NotFoundException(`Item ${id.toString()} not found`);
-    }
+    if (!exists) throw new NotFoundException(`Item ${id.toString()} not found`);
   }
 
+  /// fetch inventory metrics ///
   private async fetchInventoryMetrics(
     itemId: Types.ObjectId,
     excludeSaleId?: Types.ObjectId,

@@ -26,7 +26,6 @@ export class ItemsService {
   async create(createItemDto: CreateItemDto) {
     const payload = {
       ...createItemDto,
-      name: createItemDto.name.trim().toLowerCase(),
       unit: (createItemDto.unit ?? 'kg').trim(),
     };
     const item = new this.itemModel(payload);
@@ -35,9 +34,7 @@ export class ItemsService {
 
   async findAll(includeMetrics = false) {
     const items = await this.itemModel.find().sort({ created_at: -1 }).lean();
-    if (!includeMetrics) {
-      return items;
-    }
+    if (!includeMetrics) return items;
 
     return Promise.all(
       items.map(async (item) => ({
@@ -56,9 +53,7 @@ export class ItemsService {
       throw new NotFoundException(`Item ${id} not found`);
     }
 
-    if (!includeMetrics) {
-      return item;
-    }
+    if (!includeMetrics) return item;
 
     return {
       ...item,
@@ -70,12 +65,9 @@ export class ItemsService {
   }
 
   async update(id: string, updateItemDto: UpdateItemDto) {
-    if (updateItemDto.name) {
+    if (updateItemDto.name)
       updateItemDto.name = updateItemDto.name.trim().toLowerCase();
-    }
-    if (updateItemDto.unit) {
-      updateItemDto.unit = updateItemDto.unit.trim();
-    }
+    if (updateItemDto.unit) updateItemDto.unit = updateItemDto.unit.trim();
 
     const item = await this.itemModel
       .findByIdAndUpdate(this.toObjectId(id), updateItemDto, {
@@ -84,9 +76,7 @@ export class ItemsService {
       })
       .lean();
 
-    if (!item) {
-      throw new NotFoundException(`Item ${id} not found`);
-    }
+    if (!item) throw new NotFoundException(`Item ${id} not found`);
 
     return item;
   }
@@ -95,30 +85,30 @@ export class ItemsService {
     const deleted = await this.itemModel
       .findByIdAndDelete(this.toObjectId(id))
       .lean();
-    if (!deleted) {
-      throw new NotFoundException(`Item ${id} not found`);
-    }
+    if (!deleted) throw new NotFoundException(`Item ${id} not found`);
     return deleted;
   }
 
+  //// utility functions ////
+
+  /// fetch inventory metrics for an item ///
   async metrics(id: string) {
     const item = await this.itemModel.findById(this.toObjectId(id)).lean();
-    if (!item) {
-      throw new NotFoundException(`Item ${id} not found`);
-    }
+    if (!item) throw new NotFoundException(`Item ${id} not found`);
     return this.buildMetrics(
       new Types.ObjectId(item._id),
       item.market_price ?? 0,
     );
   }
 
+  /// convert string to ObjectId ///
   private toObjectId(id: string) {
-    if (!Types.ObjectId.isValid(id)) {
+    if (!Types.ObjectId.isValid(id))
       throw new BadRequestException('Invalid identifier');
-    }
     return new Types.ObjectId(id);
   }
 
+  /// build inventory metrics for an item ///
   private async buildMetrics(itemId: Types.ObjectId, marketPrice: number) {
     const [purchaseStats] = await this.purchaseModel.aggregate<{
       totalQuantity: number;
