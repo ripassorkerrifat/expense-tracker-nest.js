@@ -7,6 +7,7 @@ export type PurchaseDocument = HydratedDocument<Purchase>;
 @Schema({
   timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
   versionKey: false,
+  toJSON: { virtuals: true },
 })
 export class Purchase {
   @Prop({ type: Types.ObjectId, ref: Item.name, required: true })

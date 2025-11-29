@@ -1,30 +1,83 @@
-import { ConflictException, Injectable } from '@nestjs/common';
-import { Model } from 'mongoose';
-import { RegisterDto } from '../auth/auth.dto';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { Model, Types } from 'mongoose';
+import { RegisterDto, Role } from '../auth/dto/auth.dto';
 import { User } from './user.schema';
 import { InjectModel } from '@nestjs/mongoose';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UserService {
   constructor(@InjectModel(User.name) private userModel: Model<User>) {}
 
   async createUser(registerDto: RegisterDto) {
-    try {
-      return await this.userModel.create(registerDto);
-    } catch (error: any) {
-      if (
-        (error as { code?: number })?.code === 11000 &&
-        (error as { keyPattern?: Record<string, unknown> })?.keyPattern
-      ) {
-        // 11000 is duplicate key error
-        const fields = Object.keys(
-          (error as { keyPattern?: Record<string, unknown> })?.keyPattern ?? {},
-        );
-        const message = `The following field(s) already exist: ${fields.join(', ')}`;
-        throw new ConflictException(message);
-      } else {
-        throw new ConflictException('Failed to create user');
-      }
+    return await this.userModel.create({
+      ...registerDto,
+      email: registerDto.email.toLowerCase().trim(),
+    });
+  }
+
+  async findByEmail(email: string) {
+    return this.userModel.findOne({ email: email.toLowerCase().trim() }).lean();
+  }
+
+  async findById(id: string | Types.ObjectId) {
+    const _id = typeof id === 'string' ? new Types.ObjectId(id) : id;
+    return this.userModel.findById(_id).lean();
+  }
+
+  async updateProfile(
+    userId: string | Types.ObjectId,
+    update: UpdateProfileDto,
+  ) {
+    const _id =
+      typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
+
+    // Explicitly allow only first_name and last_name
+    // ValidationPipe with forbidNonWhitelisted will automatically reject
+    // any fields not in UpdateProfileDto (like role, email, password)
+    const allowedFields: Partial<Record<keyof UpdateProfileDto, unknown>> = {};
+    if (update.first_name !== undefined) {
+      allowedFields.first_name = update.first_name;
     }
+    if (update.last_name !== undefined) {
+      allowedFields.last_name = update.last_name;
+    }
+
+    const user = await this.userModel
+      .findByIdAndUpdate(_id, allowedFields, { new: true })
+      .lean();
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
+
+  async changePassword(
+    userId: string | Types.ObjectId,
+    hashedPassword: string,
+  ) {
+    const _id =
+      typeof userId === 'string' ? new Types.ObjectId(userId) : userId;
+    const user = await this.userModel
+      .findByIdAndUpdate(_id, { password: hashedPassword }, { new: true })
+      .lean();
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+    return user;
+  }
+
+  async createAdmin(payload: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    password: string;
+    role?: Role;
+  }) {
+    const registerDto: RegisterDto = {
+      ...payload,
+      role: payload.role ?? 'admin',
+    };
+    return this.createUser(registerDto);
   }
 }

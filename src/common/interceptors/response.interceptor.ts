@@ -51,14 +51,9 @@ export class ResponseInterceptor<T>
           if ('message' in dataObj && typeof dataObj.message === 'string') {
             message = dataObj.message;
           }
-          if ('data' in dataObj) {
-            responseData = dataObj.data as T;
-          } else {
-            responseData = data as T;
-          }
-        } else {
-          responseData = (data as T) || null;
-        }
+          if ('data' in dataObj) responseData = dataObj.data as T;
+          else responseData = data as T;
+        } else responseData = (data as T) || null;
 
         // Format success response
         const successResponse: SuccessResponse<T> = {

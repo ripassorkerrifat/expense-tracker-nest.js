@@ -3,7 +3,11 @@ import { HydratedDocument } from 'mongoose';
 
 export type UserDocument = HydratedDocument<User>;
 
-@Schema({ timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } })
+@Schema({
+  timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' },
+  versionKey: false,
+  toJSON: { virtuals: true },
+})
 export class User {
   @Prop({ required: true })
   first_name: string;
@@ -11,10 +15,10 @@ export class User {
   @Prop({ required: true })
   last_name: string;
 
-  @Prop({ required: true, unique: true })
+  @Prop({ required: true, unique: true, lowercase: true, trim: true })
   email: string;
 
-  @Prop({ enum: ['admin', 'super_admin'], default: 'admin' })
+  @Prop({ type: String, enum: ['admin', 'super_admin'], default: 'admin' })
   role: string;
 
   @Prop({ required: true })

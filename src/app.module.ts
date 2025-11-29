@@ -13,7 +13,7 @@ import { SalesModule } from './sales/sales.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot(),
+    ConfigModule.forRoot({ isGlobal: true, envFilePath: '.env' }),
     MongooseModule.forRoot(process.env.MONGODB_URI as string),
     AuthModule,
     UserModule,

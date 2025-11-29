@@ -5,6 +5,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
 import { DocumentBuilder } from '@nestjs/swagger/dist/document-builder';
 import { SwaggerModule } from '@nestjs/swagger/dist/swagger-module';
+import cookieParser from 'cookie-parser';
 
 async function server() {
   const app = await NestFactory.create(AppModule);
@@ -30,15 +31,20 @@ async function server() {
   // Global response interceptor
   app.useGlobalInterceptors(new ResponseInterceptor());
 
+  app.use(cookieParser());
+
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Commodity Stock & Trading API')
     .setDescription(
       'Phase-1 backend for managing commodities, purchases, sales and stock movement.',
     )
     .setVersion('1.0')
+    .addTag('Auth')
+    .addTag('Users')
     .addTag('Items')
     .addTag('Purchases')
     .addTag('Sales')
+    .addCookieAuth('access_token')
     .build();
 
   const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
