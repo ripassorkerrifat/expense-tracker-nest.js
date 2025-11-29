@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
-import { RegisterDto, Role } from '../auth/dto/auth.dto';
+import { Role } from '../auth/dto/auth.dto';
 import { User } from './user.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -9,10 +9,16 @@ import { UpdateProfileDto } from './dto/update-profile.dto';
 export class UserService {
   constructor(@InjectModel(User.name) private userModel: Model<User>) {}
 
-  async createUser(registerDto: RegisterDto) {
+  async createUser(payload: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    password: string;
+    role: Role;
+  }) {
     return await this.userModel.create({
-      ...registerDto,
-      email: registerDto.email.toLowerCase().trim(),
+      ...payload,
+      email: payload.email.toLowerCase().trim(),
     });
   }
 
@@ -74,10 +80,9 @@ export class UserService {
     password: string;
     role?: Role;
   }) {
-    const registerDto: RegisterDto = {
+    return this.createUser({
       ...payload,
       role: payload.role ?? 'admin',
-    };
-    return this.createUser(registerDto);
+    });
   }
 }

@@ -71,6 +71,10 @@ export class ItemsController {
   }
 
   @Delete(':id')
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'Delete an item (super_admin only)',
+  })
   remove(@Param('id') id: string) {
     return this.itemsService.remove(id);
   }

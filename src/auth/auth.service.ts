@@ -6,7 +6,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { UserService } from '../user/user.service';
-import { ChangePasswordDto, LoginDto, RegisterDto, Role } from './dto/auth.dto';
+import { ChangePasswordDto, LoginDto, Role } from './dto/auth.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
 import { User } from '../user/user.schema';
 
 const SALT_ROUNDS = 10;
@@ -24,11 +25,14 @@ export class AuthService {
     private readonly jwtService: JwtService,
   ) {}
 
-  async register(registerDto: RegisterDto): Promise<User> {
+  async register(registerDto: RegisterUserDto): Promise<User> {
     const hashedPassword = await bcrypt.hash(registerDto.password, SALT_ROUNDS);
-    registerDto.password = hashedPassword;
-
-    return this.userService.createUser(registerDto);
+    // Always default to 'admin' role - users cannot create super_admin
+    return this.userService.createUser({
+      ...registerDto,
+      password: hashedPassword,
+      role: 'admin',
+    });
   }
 
   async login(loginDto: LoginDto) {

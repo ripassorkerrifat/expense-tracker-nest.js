@@ -25,6 +25,8 @@ export class UserController {
   @Roles('super_admin')
   @ApiOperation({
     summary: 'Create an admin or super_admin user (super_admin only)',
+    description:
+      'Only super_admin can create other users. Can create both admin and super_admin roles.',
   })
   async createAdmin(@Body() dto: RegisterDto) {
     const admin = await this.userService.createAdmin({

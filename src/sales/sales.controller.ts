@@ -59,6 +59,10 @@ export class SalesController {
   }
 
   @Delete(':id')
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'Delete a sale record (super_admin only)',
+  })
   remove(@Param('id') id: string) {
     return this.salesService.remove(id);
   }

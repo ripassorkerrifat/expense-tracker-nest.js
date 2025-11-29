@@ -62,6 +62,10 @@ export class PurchasesController {
   }
 
   @Delete(':id')
+  @Roles('super_admin')
+  @ApiOperation({
+    summary: 'Delete a purchase record (super_admin only)',
+  })
   remove(@Param('id') id: string) {
     return this.purchasesService.remove(id);
   }

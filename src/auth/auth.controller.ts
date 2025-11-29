@@ -10,7 +10,8 @@ import {
 import type { Response } from 'express';
 import { ApiBody, ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthService } from './auth.service';
-import { ChangePasswordDto, LoginDto, RegisterDto } from './dto/auth.dto';
+import { ChangePasswordDto, LoginDto } from './dto/auth.dto';
+import { RegisterUserDto } from './dto/register-user.dto';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { CurrentUser } from './decorators/current-user.decorator';
 import type { CurrentUserPayload } from './interface/current-user.interface';
@@ -22,12 +23,16 @@ export class AuthController {
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Register a new user (admin/super_admin)' })
-  @ApiBody({ type: RegisterDto })
-  async register(@Body() registerDto: RegisterDto) {
+  @ApiOperation({
+    summary: 'Register a new user (defaults to admin role)',
+    description:
+      'Creates a new user with admin role. Role cannot be specified - it defaults to admin. Only super_admin can create other admins/super_admins via /users/admin endpoint.',
+  })
+  @ApiBody({ type: RegisterUserDto })
+  async register(@Body() registerDto: RegisterUserDto) {
     const user = await this.authService.register(registerDto);
     return {
-      message: 'User created successfully',
+      message: 'User created successfully with admin role',
       data: user,
     };
   }
